@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI-powered expense tracker with smart categorization, spending analysis, budget alerts, and monthly reports.">
+  <title>AI Expense Tracker — Smart Finance Manager</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    /* Inline critical styles for immediate render */
+    #app-container { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     AUTH SCREEN
+     ══════════════════════════════════════════════════════════ -->
+<div id="auth-container">
+  <div class="auth-bg-orb orb1"></div>
+  <div class="auth-bg-orb orb2"></div>
+  <div class="auth-bg-orb orb3"></div>
+
+  <div class="auth-card">
+    <!-- Logo -->
+    <div class="auth-logo">
+      <div class="auth-logo-icon">💰</div>
+      <div class="auth-logo-text">AI <span>Expense</span> Tracker</div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login">Sign In</button>
+      <button class="auth-tab" id="tab-register">Create Account</button>
+    </div>
+
+    <!-- Login Form -->
+    <form class="auth-form" id="login-form">
+      <div class="form-group">
+        <label for="login-email">Email Address</label>
+        <input type="email" id="login-email" class="form-input" placeholder="you@example.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <div class="input-wrap">
+          <input type="password" id="login-password" class="form-input" placeholder="Your password" required autocomplete="current-password">
+          <button type="button" class="toggle-password" data-target="login-password" aria-label="Toggle password">👁️</button>
+        </div>
+      </div>
+      <p class="auth-error" id="login-error" aria-live="polite"></p>
+      <button type="submit" class="btn btn-primary auth-btn">Sign In →</button>
+      <p style="text-align:center;font-size:13px;color:var(--text3)">Don't have an account? <a href="#" onclick="switchAuthTab('register')">Create one</a></p>
+    </form>
+
+    <!-- Register Form -->
+    <form class="auth-form" id="register-form" style="display:none">
+      <div class="form-group">
+        <label for="reg-name">Full Name</label>
+        <input type="text" id="reg-name" class="form-input" placeholder="Your full name" required autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="reg-email">Email Address</label>
+        <input type="email" id="reg-email" class="form-input" placeholder="you@example.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Password</label>
+        <div class="input-wrap">
+          <input type="password" id="reg-password" class="form-input" placeholder="At least 6 characters" required autocomplete="new-password">
+          <button type="button" class="toggle-password" data-target="reg-password" aria-label="Toggle password">👁️</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="reg-confirm">Confirm Password</label>
+        <div class="input-wrap">
+          <input type="password" id="reg-confirm" class="form-input" placeholder="Repeat your password" required autocomplete="new-password">
+          <button type="button" class="toggle-password" data-target="reg-confirm" aria-label="Toggle password">👁️</button>
+        </div>
+      </div>
+      <p class="auth-error" id="reg-error" aria-live="polite"></p>
+      <button type="submit" class="btn btn-primary auth-btn">Create Account 🚀</button>
+      <p style="text-align:center;font-size:13px;color:var(--text3)">Already have an account? <a href="#" onclick="switchAuthTab('login')">Sign in</a></p>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN APP
+     ══════════════════════════════════════════════════════════ -->
+<div id="app-container">
+
+  <!-- ── Sidebar Overlay (mobile) ── -->
+  <div id="sidebar-overlay"></div>
+
+  <!-- ── Sidebar ── -->
+  <nav id="sidebar" role="navigation" aria-label="Main navigation">
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">💰</div>
+      <div class="sidebar-logo-text">AI <span>Expense</span></div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item active" data-view="dashboard" role="button" tabindex="0" aria-label="Dashboard">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Dashboard</span>
+      </div>
+      <div class="nav-item" data-view="transactions" role="button" tabindex="0" aria-label="Transactions">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Transactions</span>
+      </div>
+      <div class="nav-item" data-view="add" role="button" tabindex="0" aria-label="Add Transaction">
+        <span class="nav-icon">➕</span>
+        <span class="nav-label">Add Transaction</span>
+      </div>
+
+      <div class="nav-section-label">Insights</div>
+      <div class="nav-item" data-view="analytics" role="button" tabindex="0" aria-label="Analytics">
+        <span class="nav-icon">📈</span>
+        <span class="nav-label">Analytics</span>
+      </div>
+      <div class="nav-item" data-view="ai-summary" role="button" tabindex="0" aria-label="AI Insights">
+        <span class="nav-icon">🤖</span>
+        <span class="nav-label">AI Insights</span>
+      </div>
+      <div class="nav-item" data-view="budget" role="button" tabindex="0" aria-label="Budget">
+        <span class="nav-icon">💼</span>
+        <span class="nav-label">Budget</span>
+      </div>
+
+      <div class="nav-section-label">Account</div>
+      <div class="nav-item" data-view="settings" role="button" tabindex="0" aria-label="Settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Settings</span>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="sidebar-footer">
+      <div class="user-card" onclick="navigateTo('settings')">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-user-name">Loading...</div>
+          <div class="user-email" id="sidebar-user-email">...</div>
+        </div>
+      </div>
+      <button id="logout-btn" aria-label="Logout">
+        <span>🚪</span> Logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- ── Main Wrapper ── -->
+  <div id="main-wrapper">
+    <!-- Header -->
+    <header id="header">
+      <button id="hamburger-btn" aria-label="Toggle sidebar">☰</button>
+      <h1 id="page-title">📊 Dashboard</h1>
+      <div class="header-actions">
+        <span class="header-month current-month-label"></span>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main id="content-area">
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: DASHBOARD
+           ══════════════════════════════════════════════════ -->
+      <section id="view-dashboard" class="view-panel active" aria-label="Dashboard">
+
+        <!-- Stats Grid -->
+        <div class="dashboard-grid">
+          <!-- Income Card -->
+          <div class="stat-card income" id="income-card">
+            <div class="stat-card-label">
+              Total Income
+              <span class="stat-card-icon">💚</span>
+            </div>
+            <div class="stat-card-value" id="dash-income">₹0.00</div>
+            <div class="stat-card-sub current-month-label"></div>
+            <div class="stat-card-glow"></div>
+          </div>
+
+          <!-- Expense Card -->
+          <div class="stat-card expense" id="expense-card">
+            <div class="stat-card-label">
+              Total Expenses
+              <span class="stat-card-icon">❤️</span>
+            </div>
+            <div class="stat-card-value" id="dash-expense">₹0.00</div>
+            <div class="stat-card-sub current-month-label"></div>
+            <div class="stat-card-glow"></div>
+          </div>
+
+          <!-- Balance Card -->
+          <div class="stat-card balance" id="balance-card">
+            <div class="stat-card-label">
+              Remaining Balance
+              <span class="stat-card-icon">💜</span>
+            </div>
+            <div class="stat-card-value" id="dash-balance">₹0.00</div>
+            <div class="stat-card-sub">Income − Expenses</div>
+            <div class="stat-card-glow"></div>
+          </div>
+
+          <!-- Savings Rate Card -->
+          <div class="stat-card savings" id="savings-card">
+            <div class="stat-card-label">
+              Savings Rate
+              <span class="stat-card-icon">💛</span>
+            </div>
+            <div class="stat-card-value" id="dash-savings-rate">0%</div>
+            <div class="stat-card-sub">% of income saved</div>
+            <div class="stat-card-glow"></div>
+          </div>
+        </div>
+
+        <!-- Lower Dashboard -->
+        <div class="dashboard-lower">
+          <!-- Recent Transactions -->
+          <div class="recent-txns-card">
+            <div class="recent-header">
+              <h2 class="section-title" style="margin:0">⚡ Recent Transactions</h2>
+              <button class="btn btn-ghost btn-sm" onclick="navigateTo('transactions')">View All →</button>
+            </div>
+            <div id="recent-txns-list"></div>
+          </div>
+
+          <!-- Sidebar Widgets -->
+          <div class="dashboard-sidebar">
+            <!-- AI Tips -->
+            <div class="ai-tips-card">
+              <div class="ai-tips-header">
+                <span>🤖</span>
+                <span class="ai-tips-title">AI Tip of the Moment</span>
+              </div>
+              <div id="ai-tip-content"></div>
+            </div>
+
+            <!-- Mini Chart -->
+            <div class="mini-chart-card">
+              <h3 class="section-title">🍕 This Month's Spending</h3>
+              <canvas id="mini-category-chart"></canvas>
+            </div>
+
+            <!-- Budget Widget -->
+            <div class="budget-widget-card">
+              <div class="section-title" style="margin-bottom:12px">
+                💼 Budget
+                <button class="btn btn-ghost btn-xs" onclick="navigateTo('budget')">Edit →</button>
+              </div>
+              <div id="dash-budget-widget"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: TRANSACTIONS
+           ══════════════════════════════════════════════════ -->
+      <section id="view-transactions" class="view-panel" aria-label="Transaction History">
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="search" id="txn-search" class="search-input" placeholder="Search by description, category, note…">
+          </div>
+          <select id="txn-filter-type" class="filter-select" aria-label="Filter by type">
+            <option value="all">All Types</option>
+            <option value="income">💰 Income</option>
+            <option value="expense">💸 Expense</option>
+          </select>
+          <select id="txn-filter-cat" class="filter-select" aria-label="Filter by category">
+            <option value="all">All Categories</option>
+            <optgroup label="Expenses">
+              <option value="Food">🍕 Food</option>
+              <option value="Travel">✈️ Travel</option>
+              <option value="Shopping">🛍️ Shopping</option>
+              <option value="Bills">📋 Bills</option>
+              <option value="Others">📦 Others</option>
+            </optgroup>
+            <optgroup label="Income">
+              <option value="Salary">💼 Salary</option>
+              <option value="Freelance">💻 Freelance</option>
+              <option value="Business">🏢 Business</option>
+              <option value="Other">💰 Other</option>
+            </optgroup>
+          </select>
+          <input type="date" id="txn-date-from" class="filter-select" aria-label="From date">
+          <input type="date" id="txn-date-to" class="filter-select" aria-label="To date">
+          <select id="txn-sort" class="filter-select" aria-label="Sort by">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="amount-desc">Highest Amount</option>
+            <option value="amount-asc">Lowest Amount</option>
+          </select>
+          <button id="clear-filters-btn" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+
+        <div class="txn-list-header">
+          <span id="txn-total-count" class="txn-total-count">0 transactions</span>
+          <button class="btn btn-primary btn-sm" onclick="navigateTo('add')">+ Add New</button>
+        </div>
+
+        <div id="txn-list-body"></div>
+        <div id="txn-pagination"></div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: ADD TRANSACTION
+           ══════════════════════════════════════════════════ -->
+      <section id="view-add" class="view-panel" aria-label="Add Transaction">
+        <div class="add-form-container">
+          <div class="form-card">
+            <h2 id="form-title">➕ Add Transaction</h2>
+
+            <form id="txn-form" novalidate>
+              <!-- Type selector -->
+              <div class="form-group" style="margin-bottom:20px">
+                <label for="txn-type">Transaction Type</label>
+                <select id="txn-type" class="txn-type-select" aria-label="Transaction type">
+                  <option value="expense">💸 Expense</option>
+                  <option value="income">💰 Income</option>
+                </select>
+              </div>
+
+              <div class="form-grid">
+                <!-- Amount -->
+                <div class="form-group">
+                  <label for="txn-amount">Amount (₹) *</label>
+                  <input type="number" id="txn-amount" class="form-input" placeholder="0.00" min="0" step="0.01" required>
+                </div>
+
+                <!-- Date -->
+                <div class="form-group">
+                  <label for="txn-date">Date *</label>
+                  <input type="date" id="txn-date" class="form-input" required>
+                </div>
+
+                <!-- Description -->
+                <div class="form-group full">
+                  <label for="txn-description">Description *</label>
+                  <input type="text" id="txn-description" class="form-input" placeholder="e.g. Swiggy pizza order, Uber to airport…" required maxlength="100">
+                </div>
+
+                <!-- AI Categorize preview -->
+                <div class="full" id="ai-category-section">
+                  <div id="ai-preview"></div>
+                </div>
+
+                <!-- Category -->
+                <div class="form-group full">
+                  <label for="txn-category">Category</label>
+                  <select id="txn-category" aria-label="Category">
+                    <option value="auto">🤖 Auto-detect (AI)</option>
+                    <option value="Food">🍕 Food</option>
+                    <option value="Travel">✈️ Travel</option>
+                    <option value="Shopping">🛍️ Shopping</option>
+                    <option value="Bills">📋 Bills</option>
+                    <option value="Others">📦 Others</option>
+                  </select>
+                </div>
+
+                <!-- Note -->
+                <div class="form-group full">
+                  <label for="txn-note">Note (optional)</label>
+                  <input type="text" id="txn-note" class="form-input" placeholder="Any additional notes…" maxlength="200">
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="submit-txn-btn" class="btn btn-primary">Add Transaction</button>
+                <button type="button" id="cancel-edit-btn" class="btn btn-outline">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: ANALYTICS
+           ══════════════════════════════════════════════════ -->
+      <section id="view-analytics" class="view-panel" aria-label="Analytics">
+        <!-- Charts Grid -->
+        <div class="analytics-grid">
+          <!-- Category Doughnut -->
+          <div class="analytics-card">
+            <h2 class="section-title">🍩 Category Breakdown</h2>
+            <div class="chart-container">
+              <canvas id="category-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Monthly Bar Chart -->
+          <div class="analytics-card">
+            <h2 class="section-title">📊 Monthly Overview (6 Months)</h2>
+            <div class="chart-container">
+              <canvas id="monthly-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trend Line Chart -->
+        <div class="analytics-card" style="margin-bottom:24px">
+          <h2 class="section-title">📈 Spending Trend (This Month)</h2>
+          <div class="chart-container">
+            <canvas id="trend-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- AI Spending Analysis -->
+        <div class="analytics-card">
+          <h2 class="section-title">🤖 AI Spending Analysis</h2>
+          <div id="analytics-ai-section"></div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: BUDGET
+           ══════════════════════════════════════════════════ -->
+      <section id="view-budget" class="view-panel" aria-label="Budget Management">
+        <div id="budget-content"></div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: AI SUMMARY
+           ══════════════════════════════════════════════════ -->
+      <section id="view-ai-summary" class="view-panel" aria-label="AI Insights">
+        <div id="ai-summary-content"></div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════════
+           VIEW: SETTINGS
+           ══════════════════════════════════════════════════ -->
+      <section id="view-settings" class="view-panel" aria-label="Settings">
+        <div id="settings-content"></div>
+      </section>
+
+    </main><!-- /content-area -->
+  </div><!-- /main-wrapper -->
+
+  <!-- ── FAB Button ── -->
+  <button id="fab-btn" aria-label="Add transaction" title="Add Transaction">＋</button>
+
+</div><!-- /app-container -->
+
+<!-- ══════════════════════════════════════════════════════════
+     MODALS
+     ══════════════════════════════════════════════════════════ -->
+
+<!-- Delete / Confirm Modal -->
+<div id="delete-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm action">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title">⚠️ Confirm Action</h2>
+      <button class="modal-close-btn" aria-label="Close">✕</button>
+    </div>
+    <p id="delete-modal-msg">Are you sure?</p>
+    <div class="modal-actions">
+      <button id="confirm-delete-btn" class="btn btn-danger" style="flex:1">Delete</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('delete-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast Container ── -->
+<div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SCRIPTS (order matters)
+     ══════════════════════════════════════════════════════════ -->
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/transactions.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/budget.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+
+<!-- Handle sidebar keyboard navigation -->
+<script>
+  document.querySelectorAll('.nav-item[role="button"]').forEach(el => {
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.click();
+      }
+    });
+  });
+
+  // Show sidebar overlay on mobile when sidebar is open
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  const observer = new MutationObserver(() => {
+    overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
+  });
+  observer.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+</script>
+
+</body>
+</html>
